@@ -393,6 +393,26 @@ export async function syncMemberToSheet(member: Member): Promise<void> {
   );
 }
 
+/** Sheets 寫入配額約 60 次／分鐘／使用者；全量同步須 ≥1s 間隔 */
+const BULK_MEMBER_SYNC_PACE_MS = 1100;
+
+function isSheetsQuotaError(err: unknown): boolean {
+  const e = err as { code?: number; status?: number };
+  return e?.code === 429 || e?.status === 429;
+}
+
+async function withSheetsWriteRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (!isSheetsQuotaError(err) || attempt === 4) throw err;
+      await sleep(65_000);
+    }
+  }
+  throw new Error("unreachable");
+}
+
 /** 一次讀取 A 欄，批次更新會員（避免 Sheets API 429） */
 export async function syncAllMembersToSheet(): Promise<void> {
   if (!isConfigured()) return;
@@ -414,23 +434,27 @@ export async function syncAllMembersToSheet(): Promise<void> {
     const existingRow = rowMap.get(key);
 
     if (existingRow) {
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: googleSheetsSpreadsheetId,
-        range: `${tab}!A${existingRow}:${endCol}${existingRow}`,
-        valueInputOption: "RAW",
-        requestBody: { values: [row] },
-      });
+      await withSheetsWriteRetry(() =>
+        sheets.spreadsheets.values.update({
+          spreadsheetId: googleSheetsSpreadsheetId,
+          range: `${tab}!A${existingRow}:${endCol}${existingRow}`,
+          valueInputOption: "RAW",
+          requestBody: { values: [row] },
+        })
+      );
     } else {
-      await sheets.spreadsheets.values.append({
-        spreadsheetId: googleSheetsSpreadsheetId,
-        range: `${tab}!A:${endCol}`,
-        valueInputOption: "RAW",
-        insertDataOption: "INSERT_ROWS",
-        requestBody: { values: [row] },
-      });
+      await withSheetsWriteRetry(() =>
+        sheets.spreadsheets.values.append({
+          spreadsheetId: googleSheetsSpreadsheetId,
+          range: `${tab}!A:${endCol}`,
+          valueInputOption: "RAW",
+          insertDataOption: "INSERT_ROWS",
+          requestBody: { values: [row] },
+        })
+      );
       rowMap = await loadColAMap(tab);
     }
-    await sleep(350);
+    await sleep(BULK_MEMBER_SYNC_PACE_MS);
   }
 }
 

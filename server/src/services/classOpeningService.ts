@@ -62,7 +62,13 @@ function recordDecision(
   ).run(slotDate, startTime, status, confirmedCount);
 }
 
-function systemCancelAllBookings(slotDate: string, startTime: string) {
+const SHEETS_MEMBER_SYNC_PACE_MS = 350;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function systemCancelAllBookings(slotDate: string, startTime: string) {
   const db = getDb();
   const bookings = listActiveBookingsForSlot(slotDate, startTime);
   for (const booking of bookings) {
@@ -70,6 +76,7 @@ function systemCancelAllBookings(slotDate: string, startTime: string) {
     db.prepare(`UPDATE bookings SET status = 'cancelled' WHERE id = ?`).run(booking.id);
     if (booking.status === "confirmed") {
       refundSession(booking.line_user_id);
+      await sleep(SHEETS_MEMBER_SYNC_PACE_MS);
     }
     const updated = db.prepare("SELECT * FROM bookings WHERE id = ?").get(booking.id) as
       | Booking
@@ -147,7 +154,7 @@ export async function processSlotOpeningDecisions(): Promise<number> {
       recordDecision(slotDate, startTime, "opened", confirmedCount);
     } else {
       await notifyClassFailed(slotDate, startTime, confirmedCount);
-      systemCancelAllBookings(slotDate, startTime);
+      await systemCancelAllBookings(slotDate, startTime);
       recordDecision(slotDate, startTime, "failed", confirmedCount);
     }
     processed += 1;

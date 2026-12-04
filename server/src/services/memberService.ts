@@ -242,6 +242,10 @@ export function deductSession(lineUserId: string) {
   db.prepare(
     `UPDATE members SET remaining_sessions = remaining_sessions - 1 WHERE line_user_id = ?`
   ).run(lineUserId);
+
+  void import("./memberSheetSync.js").then(({ syncMemberSessionsToSheetSafe }) =>
+    syncMemberSessionsToSheetSafe(lineUserId)
+  );
 }
 
 export function updateMemberName(lineUserId: string, name: string): Member {
@@ -257,6 +261,10 @@ export function refundSession(lineUserId: string) {
   db.prepare(
     `UPDATE members SET remaining_sessions = remaining_sessions + 1 WHERE line_user_id = ?`
   ).run(lineUserId);
+
+  void import("./memberSheetSync.js").then(({ syncMemberSessionsToSheetSafe }) =>
+    syncMemberSessionsToSheetSafe(lineUserId)
+  );
 }
 
 export interface MemberSearchResult {

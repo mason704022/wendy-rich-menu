@@ -278,10 +278,26 @@ export interface MemberSearchResult {
 
 export function searchMembers(query: string, onlyWithPurchase = false): MemberSearchResult[] {
   const db = getDb();
-  const q = `%${query.trim()}%`;
-  if (!query.trim()) return [];
+  const trimmed = query.trim();
+  const conditions: string[] = [];
+  const params: string[] = [];
 
-  const rows = db
+  if (trimmed) {
+    conditions.push("(m.name LIKE ? OR m.phone LIKE ?)");
+    const q = `%${trimmed}%`;
+    params.push(q, q);
+  }
+  if (onlyWithPurchase) {
+    conditions.push(
+      `EXISTS(
+         SELECT 1 FROM purchases p
+         WHERE p.line_user_id = m.line_user_id AND p.status = 'confirmed'
+       )`
+    );
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  return db
     .prepare(
       `SELECT m.line_user_id, m.name, m.phone, m.display_name, m.total_sessions,
               EXISTS(
@@ -289,14 +305,8 @@ export function searchMembers(query: string, onlyWithPurchase = false): MemberSe
                 WHERE p.line_user_id = m.line_user_id AND p.status = 'confirmed'
               ) AS has_confirmed_purchase
        FROM members m
-       WHERE m.name LIKE ? OR m.phone LIKE ? OR m.display_name LIKE ?
-       ORDER BY m.name
-       LIMIT 30`
+       ${where}
+       ORDER BY m.name`
     )
-    .all(q, q, q) as unknown as MemberSearchResult[];
-
-  if (onlyWithPurchase) {
-    return rows.filter((r) => r.has_confirmed_purchase);
-  }
-  return rows;
+    .all(...params) as unknown as MemberSearchResult[];
 }

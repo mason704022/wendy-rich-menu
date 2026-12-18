@@ -77,7 +77,6 @@ export function AdminCouponsPanel({ adminQuery, onMessage }: Props) {
 
   const [assignTemplateId, setAssignTemplateId] = useState<number | "">("");
   const [memberQuery, setMemberQuery] = useState("");
-  const [onlyWithPurchase, setOnlyWithPurchase] = useState(true);
   const [memberResults, setMemberResults] = useState<MemberSearchResult[]>([]);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [deleteTemplate, setDeleteTemplate] = useState<CouponTemplate | null>(null);
@@ -109,19 +108,15 @@ export function AdminCouponsPanel({ adminQuery, onMessage }: Props) {
   }, [loadData]);
 
   useEffect(() => {
-    if (!memberQuery.trim()) {
-      setMemberResults([]);
-      return;
-    }
     const timer = setTimeout(() => {
       api<{ members: MemberSearchResult[] }>(
-        `/admin/members/search?${adminQuery}&q=${encodeURIComponent(memberQuery)}&onlyWithPurchase=${onlyWithPurchase}`
+        `/admin/members/search?${adminQuery}&q=${encodeURIComponent(memberQuery)}`
       )
         .then((res) => setMemberResults(res.members))
         .catch(() => setMemberResults([]));
     }, 300);
     return () => clearTimeout(timer);
-  }, [memberQuery, onlyWithPurchase, adminQuery]);
+  }, [memberQuery, adminQuery]);
 
   async function createTemplate() {
     const value = Number(discountValue);
@@ -347,23 +342,18 @@ export function AdminCouponsPanel({ adminQuery, onMessage }: Props) {
               ))}
             </select>
           </label>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={onlyWithPurchase}
-              onChange={(e) => setOnlyWithPurchase(e.target.checked)}
-            />
-            僅顯示曾購課會員（舊生）
-          </label>
         </div>
         <label>
-          搜尋會員（姓名 / 電話）
+          篩選會員（姓名或手機）
           <input
             value={memberQuery}
             onChange={(e) => setMemberQuery(e.target.value)}
-            placeholder="輸入姓名或電話"
+            placeholder="留白顯示全部註冊會員"
           />
         </label>
+        {memberQuery.trim() && memberResults.length === 0 && (
+          <p className="slot-meta">找不到符合的註冊會員</p>
+        )}
         {memberResults.length > 0 && (
           <div className="member-search-results">
             {memberResults.map((m) => (

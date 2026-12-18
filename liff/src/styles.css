@@ -1722,6 +1722,8 @@ body {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
+  max-height: 280px;
+  overflow-y: auto;
 }
 
 .member-search-item {

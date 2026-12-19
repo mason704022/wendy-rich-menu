@@ -39,6 +39,13 @@ interface Booking {
   can_cancel: boolean;
 }
 
+/** 上課結束時間（Asia/Taipei）尚未到，才顯示在預約頁 */
+function isClassNotEnded(booking: Booking, now = Date.now()): boolean {
+  const endMs = new Date(`${booking.slot_date}T${booking.end_time}:00+08:00`).getTime();
+  if (!Number.isFinite(endMs)) return true;
+  return now < endMs;
+}
+
 export function BookingPage() {
   const { registered, setRegistered, profile } = useMemberRegistered();
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -242,10 +249,10 @@ export function BookingPage() {
         </div>
       )}
 
-      {myBookings.length > 0 && (
+      {myBookings.some(isClassNotEnded) && (
         <section className="info-card">
           <h2>近期預約</h2>
-          {myBookings.map((b) => {
+          {myBookings.filter(isClassNotEnded).map((b) => {
             return (
               <div className="slot-card" key={b.id}>
                 <h3>

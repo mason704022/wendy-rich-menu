@@ -25,6 +25,20 @@ interface CouponAssignment {
   discount_type: "fixed" | "percent";
   discount_value: number;
   expires_at: string | null;
+  member_name: string | null;
+  member_display_name: string | null;
+}
+
+function isAssignmentVisible(assignment: CouponAssignment): boolean {
+  if (assignment.status === "used" || assignment.status === "expired") return false;
+  if (!assignment.expires_at) return true;
+  const expiresMs = new Date(assignment.expires_at).getTime();
+  if (!Number.isFinite(expiresMs)) return true;
+  return expiresMs >= Date.now();
+}
+
+function memberLabel(assignment: CouponAssignment): string {
+  return assignment.member_name?.trim() || assignment.member_display_name?.trim() || "未命名會員";
 }
 
 interface MemberSearchResult {
@@ -384,12 +398,12 @@ export function AdminCouponsPanel({ adminQuery, onMessage }: Props) {
 
       <section className="info-card">
         <h3>指派紀錄</h3>
-        {assignments.length === 0 && <p>尚無指派紀錄</p>}
-        {assignments.map((a) => (
+        {assignments.filter(isAssignmentVisible).length === 0 && <p>尚無指派紀錄</p>}
+        {assignments.filter(isAssignmentVisible).map((a) => (
           <div className="slot-card" key={a.id}>
             <h4>{a.template_name}</h4>
             <p className="slot-meta">
-              會員 ID：{a.line_user_id.slice(0, 8)}… · {statusLabel(a.status)}
+              會員：{memberLabel(a)} · {statusLabel(a.status)}
             </p>
             <p className="slot-meta">
               指派：{a.assigned_at}

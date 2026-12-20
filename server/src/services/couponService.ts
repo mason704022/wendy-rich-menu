@@ -31,6 +31,8 @@ export interface CouponAssignmentWithTemplate extends CouponAssignment {
   discount_value: number;
   plan_ids: string;
   expires_at: string | null;
+  member_name: string | null;
+  member_display_name: string | null;
 }
 
 export interface DiscountCalculation {
@@ -175,9 +177,11 @@ function getAssignmentWithTemplate(id: number): CouponAssignmentWithTemplate | u
   return db
     .prepare(
       `SELECT ca.*, ct.name AS template_name, ct.discount_type, ct.discount_value,
-              ct.plan_ids, ct.expires_at
+              ct.plan_ids, ct.expires_at,
+              m.name AS member_name, m.display_name AS member_display_name
        FROM coupon_assignments ca
        JOIN coupon_templates ct ON ct.id = ca.template_id
+       LEFT JOIN members m ON m.line_user_id = ca.line_user_id
        WHERE ca.id = ?`
     )
     .get(id) as CouponAssignmentWithTemplate | undefined;
@@ -204,9 +208,11 @@ export function listAssignments(filters?: {
   return db
     .prepare(
       `SELECT ca.*, ct.name AS template_name, ct.discount_type, ct.discount_value,
-              ct.plan_ids, ct.expires_at
+              ct.plan_ids, ct.expires_at,
+              m.name AS member_name, m.display_name AS member_display_name
        FROM coupon_assignments ca
        JOIN coupon_templates ct ON ct.id = ca.template_id
+       LEFT JOIN members m ON m.line_user_id = ca.line_user_id
        ${where}
        ORDER BY ca.assigned_at DESC`
     )

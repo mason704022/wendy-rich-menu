@@ -428,7 +428,7 @@ export async function saveUploadedSessionImage(buffer: Buffer): Promise<string> 
 
   await sharp(buffer)
     .rotate()
-    .resize(400, 400, { fit: "inside", withoutEnlargement: true })
+    .resize(800, 800, { fit: "inside", withoutEnlargement: true })
     .webp({ quality: 82 })
     .toFile(outPath);
 

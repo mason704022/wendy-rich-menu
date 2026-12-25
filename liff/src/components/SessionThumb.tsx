@@ -9,6 +9,7 @@ interface Props {
 export function SessionThumb({ src, className = "slot-thumb" }: Props) {
   const [displaySrc, setDisplaySrc] = useState("");
   const [failed, setFailed] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
 
   useEffect(() => {
     const url = contentUrl(src);
@@ -64,5 +65,32 @@ export function SessionThumb({ src, className = "slot-thumb" }: Props) {
     );
   }
 
-  return <img className={className} src={displaySrc} alt="" loading="lazy" />;
+  return (
+    <>
+      <button
+        type="button"
+        className="slot-thumb-button"
+        onClick={() => setEnlarged(true)}
+        aria-label="放大課程照片"
+      >
+        <img className={className} src={displaySrc} alt="" loading="lazy" />
+      </button>
+      {enlarged && (
+        <div
+          className="session-image-overlay"
+          onClick={() => setEnlarged(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="課程照片大圖"
+        >
+          <img
+            className="session-image-large"
+            src={displaySrc}
+            alt=""
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </>
+  );
 }

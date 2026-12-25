@@ -753,6 +753,15 @@ body {
   margin-bottom: 12px;
 }
 
+.slot-thumb-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex-shrink: 0;
+  line-height: 0;
+  cursor: pointer;
+}
+
 .slot-thumb {
   width: 72px;
   height: 72px;
@@ -761,6 +770,26 @@ body {
   object-fit: cover;
   background: var(--cream);
   border: 1px solid rgba(166, 147, 132, 0.25);
+}
+
+.session-image-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.session-image-large {
+  max-width: min(800px, 100%);
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 .slot-thumb-placeholder {

@@ -1,9 +1,13 @@
 import { getDb } from "../db/index.js";
+import { notifyUser } from "../lineClient.js";
 import {
   formatAgeRange,
   formatOccupation,
   formatResidence,
 } from "./memberProfileLabels.js";
+
+const ONE_SESSION_LEFT_MESSAGE =
+  "【堂數提醒】\n您目前剩餘 1 堂。\n若要繼續預約，請先購買課程。";
 
 export interface Member {
   line_user_id: string;
@@ -246,6 +250,13 @@ export function deductSession(lineUserId: string) {
   void import("./memberSheetSync.js").then(({ syncMemberSessionsToSheetSafe }) =>
     syncMemberSessionsToSheetSafe(lineUserId)
   );
+
+  const after = getMember(lineUserId);
+  if (after?.remaining_sessions === 1) {
+    void notifyUser(lineUserId, ONE_SESSION_LEFT_MESSAGE).catch((err) => {
+      console.error("[Session reminder notify failed]", lineUserId, err);
+    });
+  }
 }
 
 export function updateMemberName(lineUserId: string, name: string): Member {

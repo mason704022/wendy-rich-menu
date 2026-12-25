@@ -278,7 +278,7 @@ export function createBooking(input: {
     throw new Error("SLOT_FULL");
   }
 
-  if (status === "confirmed" && member.remaining_sessions <= 0) {
+  if (member.remaining_sessions <= 0) {
     throw new Error("INSUFFICIENT_SESSIONS");
   }
 

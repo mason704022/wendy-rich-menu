@@ -129,7 +129,7 @@ export function BookingPage() {
     if (slot.alreadyBooked) return;
     setError("");
     const noSessions = (remainingSessions ?? 0) <= 0;
-    if (noSessions && slot.canBookConfirmed) {
+    if (noSessions && (slot.canBookConfirmed || slot.canBookWaitlist)) {
       setError(SESSIONS_REQUIRED_MSG);
       return;
     }
@@ -140,14 +140,17 @@ export function BookingPage() {
     if (slot.alreadyBooked) return false;
     if (slot.displayOnlyFull) return false;
     const hasSessions = (remainingSessions ?? 0) > 0;
-    return (slot.canBookConfirmed && hasSessions) || slot.canBookWaitlist;
+    return hasSessions && (slot.canBookConfirmed || slot.canBookWaitlist);
   }
 
   function slotButtonLabel(slot: Slot): string {
     if (slot.alreadyBooked) return "已預約";
     if (slot.displayOnlyFull) return "正取已滿班";
     if (slot.bookingClosed) return "已截止預約";
-    if (slot.canBookConfirmed && (remainingSessions ?? 0) <= 0) {
+    if (
+      (slot.canBookConfirmed || slot.canBookWaitlist) &&
+      (remainingSessions ?? 0) <= 0
+    ) {
       return SESSIONS_REQUIRED_MSG;
     }
     if (slot.canBookConfirmed) return "預約（正取）";
